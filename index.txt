@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>凯神护航管理系统v1.0 pighkkk</title>
+    <style>
+        /* ================= 变量定义 ================= */
+        :root {
+            --bg-body: #0f1115;
+            --bg-sidebar: #0a0c10;
+            --bg-card: #1c2128;
+            --bg-input: #000000;
+            --text-main: #ffffff;
+            --text-sub: #9ca3af;
+            --border: #2d3748;
+            
+            --accent: #00ffd5; /* 科技青 */
+            --accent-dim: rgba(0, 255, 213, 0.1);
+            
+            --gold: #ffd700;   /* 金钱/收入颜色 */
+            --kill: #ff5252;   /* 击杀颜色 */
+            
+            --success: #4caf50;
+            --fail: #f44336;
+            
+            --tag-secret: #ff4081; 
+            --tag-conf: #ff9800;
+            
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --transition-speed: 0.3s;
+        }
+
+        [data-theme="light"] {
+            --bg-body: #f0f2f5;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-input: #f7fafc;
+            --text-main: #1a202c;
+            --text-sub: #718096;
+            --border: #e2e8f0;
+            --accent: #00bfa0;
+            --accent-dim: rgba(0, 191, 160, 0.1);
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        /* ================= 基础样式 ================= */
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg-body); color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0;
+            height: 100vh; display: flex; overflow: hidden;
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+        }
+
+        #sidebar {
+            width: 260px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; flex-shrink: 0; height: 100%;
+            transition: background var(--transition-speed);
+        }
+        #main-content { flex: 1; padding: 30px; overflow-y: auto; }
+
+        /* 侧边栏 */
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .logo { font-size: 1.1rem; font-weight: 900; color: var(--accent); letter-spacing: 1px; }
+        
+        /* 顶部工具栏 (主题、导入导出) */
+        .tools-bar { display: flex; gap: 8px; }
+        .tool-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--text-sub);
+            width: 32px; height: 32px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; transition: 0.2s;
+        }
+        .tool-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+        .new-order-btn {
+            width: 100%; background: var(--accent); color: #fff; border: none; padding: 10px;
+            border-radius: 6px; cursor: pointer; font-weight: bold; text-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+        .order-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; flex: 1; }
+        .order-item {
+            padding: 15px 20px; border-bottom: 1px solid var(--border); cursor: pointer;
+            transition: background var(--transition-speed);
+        }
+        .order-item:hover { background: var(--accent-dim); }
+        .order-item.active { background: var(--accent-dim); border-left: 3px solid var(--accent); }
+        .order-boss { font-weight: bold; font-size: 0.95rem; }
+        .order-meta { font-size: 0.8rem; color: var(--text-sub); margin-top: 4px; display: flex; justify-content: space-between; }
+        .money-tag { color: var(--gold); font-weight: bold; }
+
+        /* 通用组件 */
+        .page { max-width: 800px; margin: 0 auto; display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--bg-card); padding: 25px; border-radius: 12px;
+            box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px;
+            transition: background var(--transition-speed);
+        }
+        .hidden { display: none; }
+
+        /* 表单 */
+        .form-group { margin-bottom: 20px; }
+        label { display: block; color: var(--text-sub); margin-bottom: 8px; font-size: 0.9rem; font-weight: 500; }
+        input, select, textarea {
+            width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+            color: var(--text-main); padding: 12px; border-radius: 6px; font-size: 1rem;
+            transition: background var(--transition-speed);
+        }
+        input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+        /* 按钮 */
+        .btn { padding: 12px 24px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; font-size: 1rem; }
+        .btn-primary { background: var(--accent); color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-sub); }
+        .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* 战局卡片 */
+        .round-card {
+            background: var(--bg-card); padding: 15px; border-radius: 8px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 4px solid #555; box-shadow: var(--shadow); border: 1px solid var(--border);
+        }
+        .round-card.win { border-left-color: var(--success); }
+        .round-card.lose { border-left-color: var(--fail); }
+        
+        .diff-tag { font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; color: #fff; margin-right: 5px; vertical-align: middle; }
+        .diff-conf { background: var(--tag-conf); }
+        .diff-secret { background: var(--tag-secret); }
+
+        .kill-badge { color: var(--kill); font-weight: bold; font-size: 0.9rem; margin-right: 10px; display: inline-flex; align-items: center; }
+        
+        /* 统计看板 */
+        .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 30px; }
+        .stat-box {
+            background: var(--bg-card); padding: 20px; border-radius: 8px; text-align: center;
+            border: 1px solid var(--border); box-shadow: var(--shadow); position: relative;
+        }
+        .stat-val { font-size: 1.8rem; font-weight: bold; color: var(--accent); margin-bottom: 5px; }
+        .stat-key { font-size: 0.85rem; color: var(--text-sub); }
+        
+        /* 收入高亮 */
+        .stat-val.money { color: var(--gold); }
+
+        /* ========= 粘贴区域与模态框样式 ========= */
+        #paste-zone {
+            width: 100%; height: 100px; border: 2px dashed var(--border); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center; flex-direction: column;
+            color: var(--text-sub); cursor: pointer; transition: 0.3s;
+            margin-bottom: 15px; background: var(--bg-input); position: relative; overflow: hidden;
+        }
+        #paste-zone:hover, #paste-zone:focus { border-color: var(--accent); outline: none; background: rgba(0,255,213,0.05); }
+        #paste-zone.has-img { border-style: solid; border-color: var(--accent); }
+        
+        #paste-preview { display: none; max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
+        
+        /* 全屏看图 Modal */
+        .modal {
+            display: none; position: fixed; z-index: 999; left: 0; top: 0;
+            width: 100%; height: 100%; background-color: rgba(0,0,0,0.9);
+            justify-content: center; align-items: center; flex-direction: column;
+        }
+        .modal img { max-width: 95%; max-height: 90%; border: 1px solid #333; box-shadow: 0 0 20px black; }
+        .modal-close { position: absolute; top: 20px; right: 40px; color: #fff; font-size: 40px; cursor: pointer; }
+        
+        .img-btn {
+            background: none; border: 1px solid var(--border); color: var(--text-sub); padding: 2px 6px;
+            border-radius: 4px; font-size: 0.8rem; cursor: pointer; margin-right: 5px;
+        }
+        .img-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            #sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+            .order-list { display: none; }
+            .stat-grid { grid-template-columns: 1fr 1fr; }
+            #main-content { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <input type="file" id="import-input" style="display: none;" accept=".json" onchange="app.handleImport(this)">
+
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <div class="header-top">
+                <span class="logo">PIGZKKK v1.0</span>
+                
+                <div class="tools-bar">
+                    <button class="tool-btn" onclick="app.triggerImport()" title="导入备份数据">📥</button>
+                    <button class="tool-btn" onclick="app.exportData()" title="导出备份数据">📤</button>
+                    <button class="tool-btn" onclick="app.toggleTheme()" id="theme-btn" title="切换主题">🌙</button>
+                </div>
+            </div>
+            <button class="new-order-btn" onclick="app.createNewOrder()">+ 新建订单</button>
+        </div>
+        <ul class="order-list" id="sidebar-list"></ul>
+    </aside>
+
+    <main id="main-content">
+        
+        <div id="page-setup" class="page">
+            <h1>📝 开单配置</h1>
+            <div class="card">
+                <div class="form-group">
+                    <label>老板 ID / 备注</label>
+                    <input type="text" id="boss-name" placeholder="例如：微信-王总">
+                </div>
+                
+                <div style="display: flex; gap: 15px;">
+                    <div class="form-group" style="flex: 1;">
+                        <label>服务类型</label>
+                        <select id="service-type" onchange="app.toggleTimeInput()">
+                            <option value="烽火地带-摸金">烽火地带 (摸金)</option>
+                            <option value="时长单">时长单 (按小时)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label style="color:var(--gold);">💰 本单金额 (元)</label>
+                        <input type="number" id="order-price" placeholder="¥ 0" style="border-color: #555;">
+                    </div>
+                </div>
+                
+                <div class="form-group hidden" id="start-time-group">
+                    <label>开始时间</label>
+                    <input type="datetime-local" id="start-time-input">
+                </div>
+
+                <div class="form-group">
+                    <label>特殊需求</label>
+                    <textarea id="order-notes" rows="3" placeholder="例如：优先出红卡..."></textarea>
+                </div>
+                <button class="btn btn-primary" style="width:100%" onclick="app.startSession()">确认开单</button>
+            </div>
+        </div>
+
+        <div id="page-logging" class="page">
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center;">
+                <h2 id="current-boss-title" style="margin:0;">服务中...</h2>
+                <button class="btn btn-outline" style="padding: 8px 15px;" onclick="app.finishOrder()">🏁 结单</button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                <div>
+                    <div class="card">
+                        <label>地图 & 难度</label>
+                        <div style="display:flex; gap:10px; margin-bottom:15px;">
+                            <select id="map-select" style="flex:1;">
+                                <option>零号大坝</option>
+                                <option>长弓溪谷</option>
+                                <option>巴克什</option>
+                                <option>航天基地</option>
+                                <option>潮汐监狱</option>
+                            </select>
+                            <select id="diff-select" style="flex:0.6;">
+                                <option value="普通">普通</option>
+                                <option value="机密">机密</option>
+                                <option value="绝密">绝密</option>
+                            </select>
+                        </div>
+
+                        <label>战绩数据</label>
+                        <div style="display:flex; gap:10px; margin-bottom:15px;">
+                            <select id="result-select" style="flex:1;">
+                                <option value="win">✅ 撤离</option>
+                                <option value="lose">❌ 白给</option>
+                            </select>
+                            <input type="number" id="kills-input" placeholder="击杀数" style="flex:0.6; border-color:var(--border);">
+                            <input type="number" id="coin-input" placeholder="估值(万)" style="flex:0.8;">
+                        </div>
+
+                        <div id="paste-zone" tabindex="0">
+                            <div id="paste-hint" style="pointer-events: none; text-align: center;">
+                                <div style="font-size:1.5rem; margin-bottom:5px;">📋</div>
+                                <div>点击此处 Ctrl+V 粘贴战绩截图</div>
+                            </div>
+                            <img id="paste-preview" alt="截图预览" onclick="app.openModal(this.src)">
+                        </div>
+
+                        <label>高价值物品</label>
+                        <input type="text" id="item-input" placeholder="如：曼德尔砖" style="margin-bottom:10px;">
+                        
+                        <div style="margin-bottom:15px; display:flex; gap:5px; flex-wrap:wrap;">
+                            <button class="btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="app.addTag('🧱 砖')">砖</button>
+                            <button class="btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="app.addTag('🟥 红卡')">红卡</button>
+                            <button class="btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="app.addTag('📱 金手机')">金手机</button>
+                            <button class="btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="app.addTag('🎒 全装')">全装</button>
+                        </div>
+
+                        <button class="btn btn-primary" style="width:100%" onclick="app.addRound()">记录本局</button>
+                    </div>
+
+                    <div id="active-rounds-list"></div>
+                </div>
+
+                <div>
+                    <div class="card" style="text-align: center;">
+                        <h3 style="font-size:1rem; color:var(--text-sub); margin-bottom:10px;">实时数据</h3>
+                        <div style="font-size:2rem; font-weight:bold; color:var(--accent);" id="live-coins">0w</div>
+                        <div style="font-size:0.8rem; margin-bottom:15px; color:var(--text-sub);">老板收益</div>
+                        
+                        <div style="display:flex; justify-content:space-between; border-top:1px solid var(--border); padding-top:15px;">
+                            <div>
+                                <div style="font-size:1.2rem; font-weight:bold; color:var(--kill);" id="live-kills">0</div>
+                                <div style="font-size:0.7rem; color:var(--text-sub);">总击杀</div>
+                            </div>
+                            <div>
+                                <div style="font-size:1.2rem; font-weight:bold;" id="live-rate">0%</div>
+                                <div style="font-size:0.7rem; color:var(--text-sub);">撤离率</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-report" class="page">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h1>📊 订单结算</h1>
+                <button class="btn btn-outline" onclick="app.copyReport()">📋 复制战报</button>
+            </div>
+
+            <div class="card" style="padding:15px; border-left: 4px solid var(--gold);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-weight:bold; color:var(--gold);">💰 本单实际收入</span>
+                    <input type="number" id="edit-price" onchange="app.updatePrice()" style="width:100px; padding:5px; text-align:right;" placeholder="¥">
+                </div>
+            </div>
+
+            <div id="report-time-edit" class="card hidden" style="padding: 15px;">
+                <label style="margin-bottom:5px;">🕒 时长校准</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="datetime-local" id="edit-start-time" onchange="app.regenerateReportText()">
+                    <input type="datetime-local" id="edit-end-time" onchange="app.regenerateReportText()">
+                </div>
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <div class="stat-val" id="report-rounds">0</div>
+                    <div class="stat-key">总局数</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="report-kills" style="color:var(--kill)">0</div>
+                    <div class="stat-key">总击杀</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="report-coins">0</div>
+                    <div class="stat-key">带出(万)</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="report-mvp" style="font-size:1.1rem; line-height:2.5rem;">-</div>
+                    <div class="stat-key">高价值</div>
+                </div>
+            </div>
+
+            <label>战局回顾</label>
+            <div id="report-rounds-list" style="margin-bottom:20px;"></div>
+
+            <label>发送给老板的文本</label>
+            <textarea id="report-text" rows="10" style="font-family:monospace;"></textarea>
+            
+            <div style="margin-top:20px; text-align:right;">
+                 <button class="btn btn-outline" style="color:var(--fail); border-color:var(--fail);" onclick="app.deleteOrder()">🗑️ 删除此单</button>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="img-modal" class="modal" onclick="app.closeModal(event)">
+        <span class="modal-close" onclick="app.closeModal(event)">&times;</span>
+        <img id="modal-img" src="" alt="">
+    </div>
+
+    <script>
+        let tempRoundImg = null;
+
+        const app = {
+            orders: [],
+            currentOrderId: null,
+            theme: 'dark',
+
+            getNowStr: () => {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                return now.toISOString().slice(0, 16);
+            },
+
+            calcDuration: (startStr, endStr) => {
+                const start = new Date(startStr);
+                const end = new Date(endStr);
+                const diffMs = end - start;
+                if (diffMs < 0) return "时间错误";
+                const hours = Math.floor(diffMs / 3600000);
+                const mins = Math.round(((diffMs % 3600000) / 60000));
+                return `${hours}小时${mins}分`;
+            },
+
+            init: () => {
+                app.setTheme(localStorage.getItem('delta_theme') || 'dark');
+                const savedOrders = localStorage.getItem('delta_orders_v2');
+                if (savedOrders) app.orders = JSON.parse(savedOrders);
+                app.renderSidebar();
+                
+                if (app.orders.length > 0) app.loadOrder(app.orders[0].id);
+                else app.createNewOrder();
+
+                app.initPasteZone();
+                
+                document.addEventListener('keydown', (e) => {
+                    if(e.key === 'Escape') app.closeModal({target: document.getElementById('img-modal')});
+                });
+            },
+
+            // ============ 数据导入导出逻辑 ============
+            exportData: () => {
+                if (app.orders.length === 0) {
+                    alert("暂无数据可导出");
+                    return;
+                }
+                const dataStr = JSON.stringify(app.orders, null, 2);
+                const blob = new Blob([dataStr], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                
+                const now = new Date();
+                const timeStr = `${now.getMonth()+1}月${now.getDate()}日_${now.getHours()}点`;
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `三角洲账单备份_${timeStr}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            },
+
+            triggerImport: () => {
+                document.getElementById('import-input').click();
+            },
+
+            handleImport: (input) => {
+                const file = input.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const importedOrders = JSON.parse(e.target.result);
+                        if (!Array.isArray(importedOrders)) throw new Error("格式错误");
+
+                        // 简单的合并策略：以 ID 为准，避免重复，新的在最前
+                        const existingIds = new Set(app.orders.map(o => o.id));
+                        let addCount = 0;
+
+                        importedOrders.forEach(order => {
+                            if (!existingIds.has(order.id)) {
+                                app.orders.push(order);
+                                addCount++;
+                            } else {
+                                // 如果已存在（比如是更新），可以选择覆盖，这里为了安全选择保留本地最新操作
+                                // 或者实现更复杂的覆盖逻辑。这里简单处理：如果是同ID，跳过，只导入新的
+                                // 但网吧场景通常是本地为空，导入全部。
+                            }
+                        });
+
+                        // 重新按时间排序
+                        app.orders.sort((a, b) => b.timestamp - a.timestamp);
+                        
+                        // 保存并刷新
+                        app.saveData();
+                        app.renderSidebar();
+                        if (app.orders.length > 0) app.loadOrder(app.orders[0].id);
+                        
+                        alert(`成功导入数据！\n共检测到 ${importedOrders.length} 条，新导入 ${addCount} 条。`);
+                    } catch (err) {
+                        alert("导入失败：文件格式不正确或已损坏。\n" + err.message);
+                    }
+                    // 清空input，防止同文件无法再次触发change
+                    input.value = ''; 
+                };
+                reader.readAsText(file);
+            },
+            // ========================================
+
+            initPasteZone: () => {
+                const zone = document.getElementById('paste-zone');
+                zone.addEventListener('click', () => zone.focus());
+                
+                zone.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+                    for (let item of items) {
+                        if (item.kind === 'file' && item.type.includes('image/')) {
+                            const blob = item.getAsFile();
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                                tempRoundImg = event.target.result;
+                                app.updatePastePreview(true);
+                            };
+                            reader.readAsDataURL(blob);
+                            return;
+                        }
+                    }
+                    alert("⚠️ 剪切板中没有检测到图片");
+                });
+            },
+
+            updatePastePreview: (hasImg) => {
+                const hint = document.getElementById('paste-hint');
+                const preview = document.getElementById('paste-preview');
+                const zone = document.getElementById('paste-zone');
+                
+                if (hasImg && tempRoundImg) {
+                    preview.src = tempRoundImg;
+                    preview.style.display = 'block';
+                    hint.style.display = 'none';
+                    zone.classList.add('has-img');
+                } else {
+                    tempRoundImg = null;
+                    preview.style.display = 'none';
+                    hint.style.display = 'block';
+                    zone.classList.remove('has-img');
+                }
+            },
+
+            openModal: (src) => {
+                if(!src) return;
+                const modal = document.getElementById('img-modal');
+                const img = document.getElementById('modal-img');
+                img.src = src;
+                modal.style.display = 'flex';
+            },
+
+            closeModal: (e) => {
+                if (e.target.id === 'img-modal' || e.target.classList.contains('modal-close')) {
+                    document.getElementById('img-modal').style.display = 'none';
+                }
+            },
+
+            setTheme: (themeName) => {
+                app.theme = themeName;
+                document.documentElement.setAttribute('data-theme', themeName);
+                localStorage.setItem('delta_theme', themeName);
+                document.getElementById('theme-btn').innerText = themeName === 'dark' ? '🌙' : '☀️';
+            },
+            toggleTheme: () => app.setTheme(app.theme === 'dark' ? 'light' : 'dark'),
+
+            saveData: () => {
+                // 网吧模式：LocalStorage 存一份用于防止手贱刷新
+                // 真正的数据迁移靠导出文件
+                try {
+                    localStorage.setItem('delta_orders_v2', JSON.stringify(app.orders));
+                } catch(e) {
+                    console.warn("存储空间可能不足，图片较多时建议勤导出");
+                }
+                app.renderSidebar();
+            },
+
+            renderSidebar: () => {
+                const list = document.getElementById('sidebar-list');
+                list.innerHTML = '';
+                app.orders.forEach(order => {
+                    const li = document.createElement('li');
+                    li.className = `order-item ${order.id === app.currentOrderId ? 'active' : ''}`;
+                    li.onclick = () => app.loadOrder(order.id);
+                    
+                    const dateStr = new Date(order.timestamp).toLocaleDateString();
+                    const priceDisplay = order.price ? `<span class="money-tag">¥${order.price}</span>` : `<span style="color:#666">¥0</span>`;
+
+                    li.innerHTML = `
+                        <div class="order-boss">${order.bossName || '未命名'}</div>
+                        <div class="order-meta">
+                            <span>${dateStr}</span>
+                            ${priceDisplay}
+                        </div>
+                    `;
+                    list.appendChild(li);
+                });
+            },
+
+            showPage: (pageId) => {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+            },
+
+            toggleTimeInput: () => {
+                const type = document.getElementById('service-type').value;
+                const group = document.getElementById('start-time-group');
+                if (type === '时长单') {
+                    group.classList.remove('hidden');
+                    document.getElementById('start-time-input').value = app.getNowStr();
+                } else {
+                    group.classList.add('hidden');
+                }
+            },
+
+            createNewOrder: () => {
+                app.currentOrderId = null;
+                document.getElementById('boss-name').value = '';
+                document.getElementById('order-notes').value = '';
+                document.getElementById('order-price').value = ''; 
+                document.getElementById('service-type').value = '烽火地带-摸金';
+                app.toggleTimeInput();
+                app.renderSidebar();
+                app.showPage('page-setup');
+            },
+
+            startSession: () => {
+                const type = document.getElementById('service-type').value;
+                const newOrder = {
+                    id: Date.now(),
+                    timestamp: Date.now(),
+                    bossName: document.getElementById('boss-name').value || '老板',
+                    serviceType: type,
+                    notes: document.getElementById('order-notes').value,
+                    price: document.getElementById('order-price').value, 
+                    status: 'active',
+                    startTime: type === '时长单' ? document.getElementById('start-time-input').value : null,
+                    endTime: null,
+                    rounds: []
+                };
+                
+                app.orders.unshift(newOrder);
+                app.currentOrderId = newOrder.id;
+                app.saveData();
+                app.loadOrder(newOrder.id);
+            },
+
+            loadOrder: (id) => {
+                app.currentOrderId = id;
+                const order = app.orders.find(o => o.id === id);
+                if (!order) return;
+
+                app.renderSidebar();
+
+                if (order.status === 'active') {
+                    app.showPage('page-logging');
+                    document.getElementById('current-boss-title').innerText = `🔵 服务中: ${order.bossName}`;
+                    app.renderActiveRounds(order);
+                    app.updateLiveStats(order);
+                    app.updatePastePreview(false);
+                } else {
+                    app.showPage('page-report');
+                    app.generateReport(order);
+                }
+            },
+
+            addTag: (tag) => {
+                const input = document.getElementById('item-input');
+                input.value = input.value ? input.value + ' ' + tag : tag;
+            },
+
+            addRound: () => {
+                const order = app.orders.find(o => o.id === app.currentOrderId);
+                if (!order) return;
+
+                const coin = parseFloat(document.getElementById('coin-input').value) || 0;
+                const kills = parseInt(document.getElementById('kills-input').value) || 0; 
+                
+                const round = {
+                    map: document.getElementById('map-select').value,
+                    difficulty: document.getElementById('diff-select').value,
+                    result: document.getElementById('result-select').value,
+                    coin: coin,
+                    kills: kills, 
+                    items: document.getElementById('item-input').value,
+                    img: tempRoundImg
+                };
+
+                order.rounds.push(round);
+                app.saveData();
+                
+                document.getElementById('coin-input').value = '';
+                document.getElementById('kills-input').value = ''; 
+                document.getElementById('item-input').value = '';
+                document.getElementById('result-select').value = 'win';
+                
+                app.updatePastePreview(false);
+                app.renderActiveRounds(order);
+                app.updateLiveStats(order);
+            },
+
+            getDiffTag: (diff) => {
+                if (diff === '绝密') return `<span class="diff-tag diff-secret">绝密</span>`;
+                if (diff === '机密') return `<span class="diff-tag diff-conf">机密</span>`;
+                return '';
+            },
+
+            renderActiveRounds: (order) => {
+                const container = document.getElementById('active-rounds-list');
+                container.innerHTML = order.rounds.map((r, idx) => {
+                    const imgBtn = r.img 
+                        ? `<button class="img-btn" onclick="app.openModal('${r.img}')">📷 查看截图</button>` 
+                        : '';
+
+                    return `
+                    <div class="round-card ${r.result}">
+                        <div>
+                            <div style="font-weight:bold; color:var(--text-main); margin-bottom:4px;">
+                                ${app.getDiffTag(r.difficulty)} #${idx+1} ${r.map}
+                            </div>
+                            <div style="font-size:0.8rem; color:var(--text-sub);">
+                                ${r.kills > 0 ? `<span class="kill-badge">⚔️${r.kills}</span>` : ''} 
+                                ${r.items || '-'}
+                            </div>
+                            <div style="margin-top:5px;">${imgBtn}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="color:${r.result === 'win' ? 'var(--success)' : 'var(--fail)'}; font-weight:bold;">
+                                ${r.result === 'win' ? '撤离' : '白给'}
+                            </div>
+                            <div style="font-weight:bold; color:var(--accent)">+${r.coin}w</div>
+                        </div>
+                    </div>
+                `}).reverse().join('');
+            },
+
+            updateLiveStats: (order) => {
+                const total = order.rounds.reduce((sum, r) => sum + r.coin, 0);
+                const totalKills = order.rounds.reduce((sum, r) => sum + (r.kills||0), 0); 
+                const wins = order.rounds.filter(r => r.result === 'win').length;
+                const rate = order.rounds.length ? Math.round((wins / order.rounds.length)*100) : 0;
+                
+                document.getElementById('live-coins').innerText = total + 'w';
+                document.getElementById('live-rate').innerText = rate + '%';
+                document.getElementById('live-kills').innerText = totalKills;
+            },
+
+            finishOrder: () => {
+                const order = app.orders.find(o => o.id === app.currentOrderId);
+                if (order) {
+                    order.status = 'finished';
+                    if (order.serviceType === '时长单' && !order.endTime) {
+                        order.endTime = app.getNowStr();
+                    }
+                    app.saveData();
+                    app.loadOrder(order.id);
+                }
+            },
+            
+            updatePrice: () => {
+                const order = app.orders.find(o => o.id === app.currentOrderId);
+                if (order) {
+                    order.price = document.getElementById('edit-price').value;
+                    app.saveData();
+                }
+            },
+
+            deleteOrder: () => {
+                if(!confirm('确定删除？')) return;
+                app.orders = app.orders.filter(o => o.id !== app.currentOrderId);
+                app.saveData();
+                app.createNewOrder();
+            },
+
+            generateReport: (order) => {
+                const totalRounds = order.rounds.length;
+                const wins = order.rounds.filter(r => r.result === 'win').length;
+                const rate = totalRounds ? Math.round((wins / totalRounds)*100) : 0;
+                const totalCoins = order.rounds.reduce((sum, r) => sum + r.coin, 0);
+                const totalKills = order.rounds.reduce((sum, r) => sum + (r.kills||0), 0);
+                
+                let mvp = "无";
+                if (order.rounds.some(r => r.items.includes('砖'))) mvp = "曼德尔砖";
+                else if (order.rounds.some(r => r.items.includes('红'))) mvp = "红卡";
+                else if (totalCoins > 0) mvp = "见明细";
+
+                document.getElementById('report-rounds').innerText = totalRounds;
+                document.getElementById('report-rate').innerText = rate + '%';
+                document.getElementById('report-coins').innerText = totalCoins;
+                document.getElementById('report-mvp').innerText = mvp;
+                document.getElementById('report-kills').innerText = totalKills;
+                
+                document.getElementById('edit-price').value = order.price || '';
+
+                document.getElementById('report-rounds-list').innerHTML = order.rounds.map((r, idx) => `
+                    <div class="round-card ${r.result}" style="padding:10px; margin-bottom:5px;">
+                         <span style="width:30px; opacity:0.5; color:var(--text-sub);">#${idx+1}</span>
+                         <span style="flex:1; color:var(--text-main);">${app.getDiffTag(r.difficulty)} ${r.map}</span>
+                         <span style="color:var(--kill); font-weight:bold; margin-right:10px;">${r.kills>0?'⚔️'+r.kills:''}</span>
+                         <span style="flex:1; font-weight:bold; color:${r.result==='win'?'var(--success)':'var(--fail)'}">${r.result==='win'?'撤离':'白给'}</span>
+                         <span style="color:var(--accent); font-weight:bold;">+${r.coin}w</span>
+                    </div>
+                `).join('');
+
+                if (order.serviceType === '时长单') {
+                    document.getElementById('report-time-edit').classList.remove('hidden');
+                    document.getElementById('edit-start-time').value = order.startTime;
+                    document.getElementById('edit-end-time').value = order.endTime || app.getNowStr();
+                } else {
+                    document.getElementById('report-time-edit').classList.add('hidden');
+                }
+
+                app.regenerateReportText();
+            },
+
+            regenerateReportText: () => {
+                const order = app.orders.find(o => o.id === app.currentOrderId);
+                if (!order) return;
+
+                let durationTxt = '';
+                if (order.serviceType === '时长单') {
+                    const startVal = document.getElementById('edit-start-time').value;
+                    const endVal = document.getElementById('edit-end-time').value;
+                    order.startTime = startVal;
+                    order.endTime = endVal;
+                    app.saveData();
+                    durationTxt = `⏰ 时长：${app.calcDuration(startVal, endVal)}\n`;
+                }
+
+                const totalRounds = order.rounds.length;
+                const wins = order.rounds.filter(r => r.result === 'win').length;
+                const rate = totalRounds ? Math.round((wins / totalRounds)*100) : 0;
+                const totalCoins = order.rounds.reduce((sum, r) => sum + r.coin, 0);
+                const totalKills = order.rounds.reduce((sum, r) => sum + (r.kills||0), 0);
+
+                let txt = `【三角洲行动-陪玩结单】\n老板：${order.bossName}\n项目：${order.serviceType}\n`;
+                if (durationTxt) txt += durationTxt;
+                txt += `------------------\n`;
+                txt += `📊 总局数：${totalRounds}局\n`;
+                txt += `✅ 撤离率：${rate}%\n`;
+                txt += `⚔️ 总击杀：${totalKills}个\n`;
+                txt += `💰 总收益：${totalCoins}万\n`;
+                txt += `------------------\n`;
+                
+                order.rounds.forEach((r, i) => {
+                    const icon = r.result === 'win' ? '✅' : '❌';
+                    const diffStr = r.difficulty !== '普通' ? `[${r.difficulty}]` : '';
+                    const killStr = r.kills > 0 ? `⚔️${r.kills}杀 ` : '';
+                    const coinStr = r.coin > 0 ? `+${r.coin}w ` : '';
+                    
+                    txt += `${icon} ${diffStr}${r.map} ${killStr}${coinStr}${r.items}\n`;
+                });
+                
+                if(order.notes) txt += `\n📝 备注：${order.notes}`;
+                
+                document.getElementById('report-text').value = txt;
+            },
+
+            copyReport: () => {
+                const el = document.getElementById('report-text');
+                el.select();
+                document.execCommand('copy');
+                alert('已复制！');
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
